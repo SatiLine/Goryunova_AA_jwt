@@ -18,7 +18,18 @@ from app.config import settings
 
 router = APIRouter(tags=["authentication"])
 
-@router.post("/token", response_model=schemas.Token)
+@router.post(
+    "/token",
+    response_model=schemas.Token,
+    summary="Получить JWT-токены",
+    description="""
+    Аутентификация пользователя по email и паролю.
+    
+    Возвращает:
+    * `access_token` — для доступа к защищённым ресурсам (срок: 30 мин)
+    * `refresh_token` — для обновления access_token (срок: 7 дней)
+    """,
+)
 async def login(
     form_data: OAuth2PasswordRequestForm = Depends(),
     db: AsyncSession = Depends(get_db)

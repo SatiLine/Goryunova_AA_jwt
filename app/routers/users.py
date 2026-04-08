@@ -9,7 +9,16 @@ from app.core.security import get_password_hash, get_current_user
 
 router = APIRouter(prefix="/users", tags=["users"])
 
-@router.post("/", response_model=schemas.User)
+@router.post(
+    "/",
+    response_model=schemas.User,
+    summary="Создать нового пользователя",
+    description="Регистрирует нового пользователя. Пароль автоматически хешируется через bcrypt.",
+    responses={
+        200: {"description": "Пользователь успешно создан"},
+        400: {"description": "Email уже зарегистрирован"},
+    }
+)
 async def create_user(user: schemas.UserCreate, db: AsyncSession = Depends(get_db)):
     result = await db.execute(select(User).where(User.email == user.email))
     if result.scalar_one_or_none():
