@@ -4,6 +4,7 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 from datetime import timedelta, datetime
 
+from app.core.logging_config import logger  
 from app import schemas
 from app.models import User, RefreshToken
 from app.database import get_db
@@ -19,19 +20,24 @@ router = APIRouter(tags=["authentication"])
 
 @router.post("/token", response_model=schemas.Token)
 async def login(
-    form_data: OAuth2PasswordRequestForm = Depends(),  
+    form_data: OAuth2PasswordRequestForm = Depends(),
     db: AsyncSession = Depends(get_db)
 ):
+    logger.info(f"Попытка входа: {form_data.username}")
+
     result = await db.execute(select(User).where(User.email == form_data.username))
     user = result.scalar_one_or_none()
 
     if not user or not verify_password(form_data.password, user.hashed_password):
+        logger.warning(f" Неудачный вход: {form_data.username}")
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="Incorrect email or password",
             headers={"WWW-Authenticate": "Bearer"},
         )
     
+    logger.success(f" Успешный вход: {user.email}")
+
     access_token_expires = timedelta(minutes=settings.access_token_expire_minutes)
     access_token = create_access_token(
         data={"sub": user.email, "scopes": user.scopes},
@@ -64,7 +70,9 @@ async def refresh_token(
     refresh_token: str,
     db: AsyncSession = Depends(get_db)
 ):
+    logger.info("Запрос на обновление токена")
     user = await verify_refresh_token(refresh_token, db)
+    logger.success(f"Токен обновлён для: {user.email}")
     
     access_token_expires = timedelta(minutes=settings.access_token_expire_minutes)
     access_token = create_access_token(
