@@ -8,4 +8,5 @@ class User(Base):
     email = Column(String, unique=True, index=True, nullable=False)
     hashed_password = Column(String, nullable=False)
     is_active = Column(Boolean, default=True)
-    scopes = Column(String, default="read:items") 
+    scopes = Column(String, default="read:items")
+    role = Column(String, default="user") 

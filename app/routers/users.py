@@ -16,7 +16,7 @@ async def create_user(user: schemas.UserCreate, db: AsyncSession = Depends(get_d
         raise HTTPException(400, "Email already registered")
     
     hashed = get_password_hash(user.password)
-    db_user = User(email=user.email, hashed_password=hashed)
+    db_user = User(email=user.email, hashed_password=hashed, scopes=user.scopes, role=user.role)
     
     db.add(db_user)
     await db.commit()

@@ -5,6 +5,7 @@ from fastapi import Depends, HTTPException, status
 from fastapi.security import OAuth2PasswordBearer, SecurityScopes
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
+from fastapi import Security
 
 from app.core.logging_config import logger
 from app.config import settings
@@ -169,3 +170,16 @@ async def get_current_user(
     
     logger.info(f" Доступ разрешён: {user.email} запросил защищённый ресурс")
     return user
+
+def require_role(required_role: str):
+    """
+    Создает зависимость, которая проверяет роль пользователя.
+    """
+    async def role_checker(current_user: User = Security(get_current_user, scopes=["admin"])) -> User:
+        if current_user.role != required_role:
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail=f"Недостаточно прав. Требуется роль: {required_role}",
+            )
+        return current_user
+    return role_checker
